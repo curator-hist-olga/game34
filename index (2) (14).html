@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Конвеєр п’ятирічок</title>
+<meta name="claude:search" content="Гра з історії України для підготовки до НМТ. Ящики з фактами їдуть конвеєром, а гравець сортує їх: перша п’ятирічка, друга або період до них. Червоно-білий стиль, завод із трубами, три життя, комбо та розбір помилок. Аркада-вікторина на сортування.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap">
+<style>
+:root{color-scheme:light;--red:#F20100;--deep:#B80100;--ink:#1a1a1a;--pale:#ffecEB}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;height:100dvh}
+body{margin:0;background:var(--red);color:var(--ink);font:500 16px/1.45 Montserrat,Arial,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+#app{height:100%;max-width:560px;margin:auto;display:flex;flex-direction:column;position:relative}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- ================= НАЛАШТУВАННЯ: змінюй лише тут ================= -->
+<!-- 1. Список груп: кожна група з нового рядка, точно як у стовпці A аркуша «Групи» -->
+<script type="text/plain" id="groups">
+</script>
+<script>
+// 2. Попередньо заповнене посилання з форми (у ньому мають бути entry. і слова ГРУПА, КОД, ПРОЙШОВ, РЕЗУЛЬТАТ).
+//    Встав його між лапками.
+const PREFILLED = '';
+// 3. Якщо життя скінчилися раніше за 15-й ящик: false – лишається «ні», true – теж надсилати «так» і бали.
+const COUNT_LOST = false;
+</script>
+<!-- ================= КІНЕЦЬ НАЛАШТУВАНЬ ================= -->
+<div id="app">
+<style>
+header{flex:none;display:flex;align-items:center;gap:14px;padding:12px 16px;color:#fff}
+header img{width:112px;height:26px;margin-right:auto}
+#score{font-size:26px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+#lives{display:flex;gap:5px}
+#lives svg{width:24px;height:24px;fill:#fff}
+#lives .off{opacity:.3}
+</style>
+<header><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAb8AAABoCAYAAABhX/5RAAAc8ElEQVR4Xu2dCfi+5ZTHzzFjRrNlN8MYYyc72TNlDzF2lSxZQiH/amyN9LelIkmlpBqSxpYIbWRIZKvGMozKaEFkZxTh6/q83T/Xb3+f573v+3mf933O57req676vc97P9t9zn3uc87XLAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAhmCJ+hsQbB1JF0fzPbPnMgJ7j7RzOPEcwAkq5uZrub2c0zhvs7M9vH3S/KOEYQBMHkSNqgfDZOPoJglpC0iaRz8x8ZbT5L5z0LXG0WBhkEPQIvPJcrcw8QzBRXZI72t2b2h8xjBMsI4xcEQRAMjjB+QRAEweAI4xcEQRAMjjB+QRAEweAI4xcEQRAMjjB+QRAEweAI4xcEQRAMjjB+QRAEweAI4xcEQRAMjjB+QRAEweAI4xcEQRAMjjB+QRAEweAI4xcEQRAMjjB+QRAEweAI4xcEQRAMjjB+QRAEweAI4xcEQRAMjjB+QRAEweAI4xcEQRAMjjB+QRAEweAI4xcEQRAMjj8f3Bn3EEnOsNxdPRxeEAQzgqS/MbNbm9kt0j9vZWY3MrO/TKfwOzP7mZldZmbfMbPzzewiMzvP3X84I6dZhDB+HSLp783sNmZ2U7PRQ/mPZnZdM7smtk/Sb8zsF2b23fRgXpAezm+5+/93ONRgSkjinWSyYgK7oZn9g5kxocEf0vNxqZn92Mwu5DmJZ2PYSLqemT3AzB5qZvcys38ys79ucVV+a2bfk/S/Zna6mX3CzL7i7le2OMbMscT4SbqGmT3SbC6N4u/N7EPujoFZE0m3M7NHmRmrMFZkGKO3j/veWqTj8WBukwwfE9uftXhSfoVnJukMMzvZzD7l7j9t8f1ek1a9105OAC/xtZKXurAKvjx5qnilP3D3X/b6hCZAEs/D3czswen9Y/LC6I0DD/77ks41s0+a2X+5+3njvlQDSbc0Mz6sLNrCe8b9/rK7Y9SrIYlnbfP0bk8SaeFe4XB8o9ogGyKJ5+RZZrZDcqgn5S/M7J/TBwOKo32upP80sw+6O874fCPpBpJ+p/nk45K4yesi6VmrnP7rxn1vMZL+TtK2kj4i6aeFL+d5kt4giZXjzMFEL2kzSTtIerOkz0r6tqQfSbpijWt1uaQf4plKOlnSqyQ9ShKORKdIekGB+/nvDFrS1SQ9TNJJkn5d4LiXSTpe0hMk/VWXF0bS/pnj/wP3tPaYJW2TOU54W9NxStpE0lmZv/kbSXdd+E1Jm0p6haRLMo/bhIsl7SvpZk3PeVZYHvbEE8LTXgizzAusnvZ0d5b342CFuJyXSrrU3Q9a78uS/tbMtjOzXczsjuN+aEKI5e9uZk+T9E4zO2xa3n4bkrFmcvtXM2N1zQqvKUQk+LAyxOjjncJ306rnvWZ2irv/oOkBp8yVkriPB5jZw1tGAtaDEPpj0udsSUea2TEdrZZzk+dY/eUeowltoi5r0cU4V0XSnc3sEDO7T5OTLQBbMy82s6dLOsrMDpyh92xdpnYTO+ZYd/98xm/yYr5+Pc9U0kNSWPLwioZvMUx0u5kZK6eNkq6TcX7VkHQ/SceZ2Zlmtr+ZbdHS8K0HK79HmNk7zOzzkl4riT3VvvM4QpQpxFliMl4NVgpMkqdLwiDWZpIQ4nJKHGMcJX6jxDHaQvTj3mb2kQ4N32Kub2YvNbNPE1loO/g+MgTj930ze1OBi7+JmR0h6R6LjyXpWpJYEZ44pYcSI7iXmX1M0lYFzrMIku4l6X1mdqqZbZv29GpyEzN7OUY2hYXZD+krd09JLV3A/tb7JB0tCS8+mD1IPNnazNiD6zzUvwwiL++W9NaUaDOzDMH4vcXdyWIqAd7PMQv7bZLukDyxF5iNNo2nCUb5w5Kez17StAYi6fqSCOeRMfb4FK7sEhIaCAtjBLkWhEuHDqvLp5vZaazEh34xZhAc731TFmcfYLvsucnhxpGbSaY2SXYEGVmEIUuC53OUpCdOMQSxFuw5sgo9uElyT2kk4Z1i9DaYWacJF6vAKuctZkYCyGalz3VGISR8oqSdZnT8Q4V5+uo9PHmiCrxfC3vwM8W8G7/93P0nFe7IfVMIoo+hNfYnn2dmh5JpVuHcV4ChlbS3mZ1gZrfv4jdb8LC04mEVGphtamaErHaNixEUACeTsDqJfjPFPBu/T5vZeyrejVFXlh7zTDOjlGChs0MVKOswM7IKX7moi0TfoFj8WEl7LXTTGTi89wdIeuHAr0NQBiJO5EOQyDUzzKvxo1xhL3enbGPIPJsMy1oTfsowZROeItu+w57sRjN7XSoqHzq8+2+S9IyhX4igCHSUOVwSUbGZYF6N33vc/VMzcQfqQzIOXSCKQparmb3LbBRWnCVI18YhmNdnvw1cAxomUH4SBLlQbkWE5ea5B+qCeZwAKGhv1ZFlADDZ0/OvCCnUeURKv55FSMihS0zfQ9ddgBPzdklN2qkFwTgoOSLfYNoJb2OZR+NHx5Ovjz3zYUGSAyGu7M49yWBQyjBT8f1V2LPGinhGoYn2q8MZCApBww8acPSaeTN+F5vZfr2+4tODlR+1ObkQRiWZZh6gZ2HUvV0Fe380Xw+CEuwh9bsGcN6MH6UN6FQFq7N7TpcPSfdkhVDw4tJr9f1m9jIzI/OQmswfFTz+OAj5URPZps/ovEII+DUppB0EuRBtwrmsmm2ewzzp+SHr8h85F2MAoCf4HDN7RdtzTU27DzQzShtKgETRTu7+ocUHk0RhOj1Au0qkoQE57eHYBxw6XAs6wazbwD2YCWjr+Dkz+1oSqyUXAgeH2l/2dwl10xyb5JRae9/3T12eju3jFVtu/BYuzqxBacNGd+cGzwKIktJyjWbP6K+hRkD/PgwLRaN3MjNWWagYlObZkg5390taHnjHJJRZAu7XhuWGD9ivTY1zD+uwhGInSe91dyaLvsAzcU56Tn6eBkWkBt01tP9QhajR9WMXSShBzI1m5MD4bIqgjFU5QRrJbNSwgwL1x1bqyrSbJDQBf923+7Dc+CFiSFiLpWrtzuWIXt7WzEp0CD+JvpZ9u7irwDnTBQVpkDPdHaHcFaQ0fLKmaAjNPl3JTjI3SN79a5peL0mMhRKBUqCwgQzRqqBMLglj+x0zG2nfVYbMNBI+HtYD9eqzkKmiK00S710hsZVW4RhA6iufVFiCjPZ9D0zh6GB2wIl+Fd1WmgpvuztO1cdSj05W+0gXle6EhLoIyXHHzM6l7ABWIE3UFMfwq7QXVQQm3XE/OCFfm6QHHmrNkkgdRuyzFIylceanJDJFS/L2pjdL0gZJvyz542vwe0nII61LITHb1UDQ9yltG3GjMiLplMLX55Nt92qSkkYuaD1WJYkg50KZTyMKidmOA5WFGzca0DqQ7SsJ3T6Eo0vyxa5aLbZhagkvkogH493nclymVl8X4MVv7e6ntP0xd7/I3XdOe1K/afv9NaDB8b80ORbG18ye3ORva+DuyFERlqmdCMO7QELQNDboCVXxfBBuvKLNdXT3L6SQ1aFtvjcGdONmolB54BBJQsZrB3cn0z0Ld5e7kzdBCPT8rIMthW2c3jVSmIrxSxMMNy13z+J7KTmiz9BjdLsJ9tiW4O5vTlI9PPC5IHEzdpWTQL2i9N4jWn+NV57ujoAnafilpKnWYkuzkdZel2C8nuju35r0RwkTmxmNqkvoVgIOwKMnHU/QCWxL7eHu+7g7OQTFcPfPJAN4QaGDMs8/pdCxijEV48fLbmYPKnAWh+RMGh1AUsmO7v7jEr/l7ihzk3FZgq3G9bhMoYoaq77bpX3HxqTVPRPylxp/qT28D13WMF6YvPbvth/qUtwdp4h92Q/kHiux5bjnI5gq6JTiEFfB3b+aInO/LPQDD5BEtnlv6Nz4SUJs9CUFrgBafSQG9BU8s5e5+7cLD/C1KQswF7JKx+nc3aWiRNFGSU9rcxLu/s1UAoFCfC0eiCBvrYMvAm/9Je5OokIR3J26yT3MRmnuuXDvezVZBX8CzUwiZ1Vx9zPMDKmyEqBATwZ7b+jc+KXsRTz/XPavpNVXCtLmi0/S7v6z1Ls0N9RBWQW1PuvxKLNqtaA4QUdKatUGyd3Z+2Ov+OBSN2oZJA6w51UbwuHHl/4RdydDlghBLoS6cZCCfoE+6a4p1N0FPEuE5kvw8BIHKUWnxi+lzD+/wOBRbEBKp8+8rWnK8QScbGb/N8H3lnPTtY6R9mW3Wuv/F4K9xzdKQncQyaFG8OK7O23WKE5fUQpQAHoT1uboimUV7zQbNRHI5c65BwiK02nv4jSHsfor8Z6x18873ws6NX5mo2bCud3j2dvYu+dafezhnFrrDqdi/hMLHP+W6xwDw9iVKjutzY6SRA1iY9ydmlQ20lkNl2TzNsZ4AkjUIomnCinzj5VlLuMiA0G3EM5+a7c/OeLjhVZ/RBJ6k0XcmfFLkjoUbeeCOnuJF7sm7ONcWvMHzEbF0LmNCNYrnr+Z2UigsitIrDlB0pqr0dVw9+NSAhXhvlJQ6E0nlVpw72p3UDm9wOBLZ/kGeZyQmzU+CSlCceQk310GWx10JuoFnRi/JJVCP0nk7nOgRc7rS6f2VoDavFzDNA5S41vVhK3CepNbF/tey0F5goLtVhvj7k4dJQXSZKiV4Jpmo044tTi/g+fjvwsM/hoFjhGUgflkza5IHUCN8kKbvRxKdqvKohPjZzZKnHhw1kiv4iB3p1Fr3yGsVRt6P5Ldl8N6dZYUwk8DQrHHS9q6zY+7+1dSLeAn23xvHWqGZ6jLq03uswFh/PoDzu7ZUxwOIVeaMeTSKrJTk+rGTxKhMzZMcwvaLypY41abLiY3sj1zV5frbT4TopgWN0wGsFVyFN1wUiZoiRBozf2u3EzdJpQwXLnvbFCOr6zVC7gL3Ec9ZkssPNhO6QXVjZ+ZPdWsSNYYWn2sdoLKpEzP3BB1LkivHCiJhtONM8TcncJxsh1zmfU0/3mSKwvKlRvkUKLjSxc1tI2oavxSsTBCpbmwf/GO3IMEjWG1Xkq3LweMHqoOh0hiH64pqHzk0ub3gqA2E7e/KwgNO3KjFiio9IKqxs/MXmQ2KhrOgYv9ihnS6psHMDp9WjkgwEs5RFMoBM4NCTeuOwyCDijVZiwHSopK1Pv1gmrGTxKtsyhEzmWkN5V7kGCmoWaysQxSSqeupU4dBG3JdcSgD88zSVQlzqUXVDF+SYyV3nONO/evAcrsr06brUF30EigRLZgCT6IqK+7t8mgLSGQfGWJwQeDh+fo8gJXoQ/GjzyAKjZjGtQ6EbTiUJjO5T1JryzoFnQDc2sIS3A06g/u3rggXNL9knJ0LqW7xgTDhG2bEo7kdXpw+ah9zd0O6c3KsbjxS0rUryxwkWgRtk8PbvgQwVNl32yaINfynDbp3ZLuY2bvKtBMAbJlhoIgNeQo8S7dtgdXs0TXoxKF8kUobvzMRiGnEg2RD3X3Eqm1QUtS95HayunrsZ+Z7dam8bMknjlCpKU6SNQWzp03Snj0JY4xji5+YzklklX60GR8vV7ATemNU1nU+EliaY6gZi591+obAiUKWidh36SD2DilWhKtzTB8JWuIzp9k8AOmxASPgnxtcsN2k3DZJF9axmaSNi1wnIlIwtZEVnIpoUZThKLGjzBVA4HUJlDQXiJUEExO162U8MiRKEIAuI3h287MjjErWpfHfl8JQdghUSJBqItG6tPYOysRRaDd3h2n+EDx2yVCr/Nn/CTRtqZEaQO9Gfuu1TcEWPmU8OabQHbpi5AoatPwWRoZviMK7fEthnA7rdKC5pRI6uhCOf4ezU+pGPSdbezQrQG1t9sXG1F7diiQx8F7TgemXlBy5Ue4M/fhxXvc6O59yDQcOvTH/J8OLgL3emd3P6jNb0l6Rqr9q7FaOKuiEPG8UiI7douaFycl45UI3bWFKEKJ1ozbSMrVQ21N6tT1+NZfXAnh397kcRQxfinLDi88l1nQ6hsE7o4nX1s3EcO3k7uzemuMpA1J1LNWq6SPNh5MsMAlBbp/3KllG7u2INNVImmjLT82s3PbfmkV6Dfbqtl7IYjo5S5sgGjK/CS8FCxoRwlh3zZhr6A6Hy4woa0F5RSUMrBf1wieNUkbzewAs2rtx1jxfqnRgILFsJeD3mYOqHk8IOcAY9ix4nOzJqlJx+fGDa4hu0i6U8O/zUbSHczsedkHuorTc+Z3GtyzvYbep6QtJN0b8WtJEyUxlVj5kWn30AIX54AZ0eobEhgB9itKQ3LLS9y9sfpCUnagBIKkmJqc5u4lsvOGBh59buiT+Wjn5FAXRRJCyY8petB2fKLdn68JGZ8HJ6m4qkgiskK9bYkkIfY8PzXJgCXdXBLv/RlmdlbSFeTfzzQbORWfwSmWdKs2x88yfuniMKiJLO8i8LYPbTPwoD5p7/XYCr+EQT2y6XEXGb7dm35nQmja29ggB0tgJV9CPZ56TcSvi5H2+ogW5LZbzOGrZvb1nAMsgr3RfWo4CQukY7/ezO5faMzM8V9ocyzsSzJ6iOgS8SFsfb1FLdZo+UbXmXsmp/hMSXtLaqRIk2X8knBoieLLN7j7pW0uTNAZdEwpHaf/grs3CpFJQlD1LRS9d3DGeJKtXtDgKlJ5ymcKXA+yGveTVFJPcWHinBruTub0hwoOgL2/KlEQSRgVumuVyN5f4OSWbQpJ7PlAMnpN63evazbqLna8pLHNLiY2fpKwuC8ucDNDq6/HJAHhowoPsVGT3hTaObzgnsN6EJbZPyX6BJOBh16i3o+klKNLhPYkPbcjx6kJ7G+XKh/iHdpL0mGSiglPp2MR6iwxty9A8lzjiIokVnfvN7Otm1zUVXhgMoDrOlATG7/0QI21rmOg7mPP0OrrPW8tXPd2B0nr6uWlrD8EjElS6ALqS0/p4ofmmHMKPicPMrPjJN1okutFEoQkyq8oocndlikFxe4lnzEMII1FPibpbrmDJJHEbJTkVnLFB6c3TSJL8wIOb25JCtfjyLQ1tyoTGT9JVPrvknuxzewkd4+08p7j7tQpvangMDc3s0evdTxJ12LiK6TO0ARULBBMLrFqGSzJiaXNXCkeaWafkPS4FIprRJqfaJRB6I6weS9ImY4HF1odL4Y9wNMkvYHkkLYnmzImaSv48UJ9mRdDROWgFrJ09IYulZj0kOQcrEprjyglHxBrLlFcfHtJeAXE+WuCh8TEtru7l6i3GSJvMxsVut63wMlzvw+R9Ct3XyJUnF7eQwplEDflze5eKhV96Lw31aJdo9CFuHUKgZ0siUgA2X4XLk+ZT+nuOOVPMTMaIJTIUKwBWYo4/Gs6fxOCw0hC2FMl8U59xGyUZHORuy/RE5RED1UUGu5qNnIwKC9hG6sGzO98xpLC3HuM/cN2bJD07rR9s4TWxi9NfiXEQuGm6dMVbIgGE0CCiiTCIaQrl9hj4F68P72ovBwIFy+ko5coqG0KzhBeb1AAd/+iJCb3xxU43GLY/+FDYtzFkqgr/GFSFic5gn1CWiyWeDarQWKQpFeb2YMLLSCWw37Z09KH/sjfl4RCC+8XJUYYSbIhCSdfu9qJXgXbWtRuE1lpApmlJRIoF3Njs1E5Hs77EloZv+QxcONqr9RqwI3I7a83aNz9HEkvT9mXJdgkTZKlJ8qmoC22SzRRLw5lS5Qr1Ag54hjxuXvxUXeEu58tiQzmEgo464Fxq23g1oNszUarvgRGqgZbSjpiebSg7Z7fE81GKu3BcGFia9WOrKfgDL3U3clQDAri7kx4JxQ85DzyRrOpyYZ1AXkCjRVaUl3h7SoNjI44K2o8Gxs/SYSp8PqDAZPquV6Y9i1mGWSzDpvlE+g5FEgTagtWwd0JRb7IbNQcYN4gvPpyd28jX0S4+pqVLgQlDyv6ADc2fmb2LDO7TaXBBTNE6vzyzNRmaBahdINi2KAShPZow1Xp8HOBu9PyjG2keYO64MZ1fQmMU61G9YTfV9QWNzJ+km6RvJQgGJGyp0h8oj5ulmCv5QXuTtgzqMvrUj/GYG3oVztP+qUkxG1oI0idYAVcS8qOIvsV+R6NjJ/ZKP20VipsMKO4+/dSTc7RM3AKlLoQtt+1Rc1RkEFq6bVzytAMViE9i1yjeah3Rv/z2em+t4XkM6SfakBfUVSDljDW+EmirgsV3yBYgbvz0O6UevA1TWnuGtLjt3f3fXIkVYL2JKUWJHEa9XIdIqnn5VNn3ABi+B7v7udNcg/Te0mHoBqc4+7tjF8qaKfHW4mC9mBOIYTo7nunVeC3enaap5nZQ9ydXoHBFHB3Mj+pEe2rc7QAzwh7lZ2Tym0wgBSnzxqoVWD4vpE58OMrlaOtWm4xbuVHF4JHZJ5QMBDc/aRUCkM/xWlnsaFEQceLR7o7nS6CKeLuJEHQEnGFB94D2A9i7217M6MRdqnm061IBnC71I90VjiZIvIChg/osvTlwidOP9VVHYo1jZ8kCpD3nNGC9mBKkAjj7ruajRoTv89stNncJUxctEe7n7sjkNz31cZgcHc0HB9bQSIrB7qg7OzuiCtfSYeaNO9NBfqjpveHlXKuOHBNcBhIHnuCu19Q4odSGzZKZCiVKAV9RVe9juut/ChtuEupEQTDguJxd6cpAn0D6ffI3mBNLk7Nt7dw9+e3rDEKOsLdT02tvfjntEG7cRt3R0VgMTRy4JmdGu5OmQgt0D49tUGszflmtq27v7CCIg8hcqSfSoB+4ppybKsaP0mIB5ZuMBoMEHc/092flPp2km1JKnSp5Aeyw040G9Uc3s3dd3N3VOKDHpNCZGyp8DxcNoWhEnqlDIO94BUNzVMG5r+Z2benMLY/4e5fSg3eybvAuZs2vLdsaWzl7kR1ipNKJNiuaNMWbTUQVn5eqklelbV6e3Ljc7X6gmDxi/xNJGaQXUkd5ZFhuYeZ3T41N6cHIRp/q/WNpSaP8ClZm4RY2MNDdf3z7l5aZT7ogBTi4nlA347JDhkbtlpqQjiNfenXjmtr5+4XSUItnZXIutqTNUmT9/6SWInSWQnVCppXdwlGj2QUQoiEhatC9xtJ7L+yfTFJ31+eqR2TFNuarDB+kjYjBl717KYDq9wmCuJN/mYcJY7RhHEJS+PoapyLjSD1dqRD80GtG3kVuszT3ohaUqRo+Hf+Ox46LbJ+Snf6lIjw8ynX6ZW4Zrn3rQkzMc7UCebJklD0ICHm4RWaMf8eXUCzkUL5qU0bHJDAlRpQY5wX08X9W4K7X4iTIImQLKVnJMYg91QTHEuM/zu6MHqLIXdA0rZJj48G4OuqsicY74EYzeUyTquxxPglTSyW2Hg685QowETAyqGJWOnC302qAMGL0UWSB14sGZXopk2yQcw4p36PU0IKoS8+Uw0zNYQuFHjCk3aI4Z3rIuORZx3HYdLnmBV4Z1mP7o5O31mSkCUiKYYsc0SPVzQkbgjnjcFA244ShjMmdJpog4cqOFEK7nlX929VUnLJRklM8g9lz9LMtkzGIdcoM48QXWGfkaL7U9wd2aipkJwUdD/Zu0NLlD1QmlTjIDOnc49JZiESRNbpce7O+BuxxDtMdX0IQnKDJ5lQ+wwX6gJ06dYbpKRNU1huUriml6TGtdVIjgqeXytZqkUwzsvdnVTgoCGS6D9IA95JjQoTFKvXqgZQEg4sk8Sk7zHPxxWpALtzJNGPEUNIeJwJj4gUKuU02Of/8dwvTPbcCxxOmkVTbE1ojgn8yyXkqiRhgIlO8Dv8JhmZv+j8oqyBJO7zHRdtI9CO8iZpzAvXamGu53nAiPNhLqT7CbW5RGJQODm79tw1KUn5AT1Cwr44/YyfqNBPJnFsSoRGgiAIqpKcPcLhfNgfxgGh+QaTOSvUHyTjN+2w+NSRhGHg2mCwuVY49DhtC9EirhfJYvwTQz7tmtwgCIIgCIIgCIIgCIIgCIIgCIIgCILW/BGawMrxA/18wQAAAABJRU5ErkJggg==" alt="znohub"><div id="score" aria-label="Бали">0</div><div id="lives" role="img" aria-label="Життя: 3"></div></header>
+
+<style>
+#stage{flex:1;position:relative;overflow:hidden;min-height:200px}
+#factory{overflow:visible;position:absolute;left:0;top:0;width:100%;height:118px;z-index:3}
+#belt{position:absolute;left:50%;top:80px;bottom:0;width:min(82%,380px);margin-left:max(-41%,-190px);background:var(--ink);border-inline:10px solid #fff;overflow:hidden}
+#belt i{position:absolute;inset:-48px 0 0;background:repeating-linear-gradient(#333 0 6px,transparent 6px 48px)}
+#belt.go i{animation:roll 1s linear infinite}
+@keyframes roll{to{transform:translateY(48px)}}
+#lane{position:absolute;inset:112px 0 0;overflow:hidden;z-index:2}
+#crate{position:absolute;left:50%;top:0;width:min(74%,340px);z-index:2;padding:16px 16px 18px;background:#fff;border-radius:12px;text-align:center;font-size:21px;line-height:1.22;font-weight:800;box-shadow:0 8px 0 #c9c9c9;will-change:transform}
+#crate::before{content:"";display:block;width:56px;height:8px;margin:-16px auto 12px;background:var(--red);border-radius:0 0 6px 6px}
+#crate.ok{background:#1a1a1a;color:#fff;box-shadow:0 8px 0 #000}
+#teeth{position:absolute;left:0;bottom:-1px;width:100%;height:26px;z-index:3}
+#pop{position:absolute;left:0;right:0;top:44%;z-index:4;text-align:center;font-size:46px;line-height:1;font-weight:900;color:#fff;pointer-events:none;text-shadow:0 3px 0 var(--deep)}
+#pop small{display:block;font-size:18px;margin-top:8px}
+</style>
+<div id="stage">
+<svg id="factory" viewBox="0 0 400 118" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+<g fill="#ff8d8c"><circle cx="48" cy="14" r="9"/><circle cx="66" cy="6" r="13"/><circle cx="98" cy="20" r="8"/><circle cx="114" cy="11" r="12"/><circle cx="148" cy="26" r="7"/><circle cx="162" cy="18" r="11"/></g>
+<path d="M32 118 36 26h20l4 92zM82 118l4-86h20l4 86zM132 118l4-80h20l4 80z" fill="#fff"/>
+<path d="M35 42h22v12H35zM85 48h22v12H85zM135 54h22v12h-22z" fill="#F20100"/>
+<path d="M-200 118V84h380V60l52 24V60l52 24V60l52 24V60l52 24h200v34z" fill="#fff"/>
+<path d="M-200 108h800v10h-800z" fill="#d9d9d9"/>
+</svg>
+<div id="belt"><i></i></div>
+<div id="lane"><div id="crate" aria-live="polite" hidden></div></div>
+<div id="pop"></div>
+<svg id="teeth" viewBox="0 0 400 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26V14L20 0 40 14 60 0 80 14 100 0 120 14 140 0 160 14 180 0 200 14 220 0 240 14 260 0 280 14 300 0 320 14 340 0 360 14 380 0 400 14V26z" fill="#fff"/></svg>
+</div>
+
+<style>
+#bins{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 16px max(16px,env(safe-area-inset-bottom));background:#fff}
+#bins button{min-height:74px;padding:10px 8px;border-radius:14px;background:var(--red);color:#fff;font-weight:800;font-size:19px;line-height:1.15;box-shadow:0 5px 0 var(--deep)}
+#bins button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--deep)}
+#bins button span{display:block;font-size:15px;font-weight:600;margin-top:3px}
+#bins button.alt{grid-column:1/-1;background:var(--ink);box-shadow:0 5px 0 #000}
+</style>
+<div id="bins">
+<button id="b4" data-k="0" class="alt">До п’ятирічок<span>до 1928</span></button>
+<button id="b1" data-k="1">Перша<span>1928/29–1932</span></button>
+<button id="b2" data-k="2">Друга<span>1933–1937</span></button>
+</div>
+
+<style>
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;background:#fff;border-radius:26px 26px 0 0;padding:26px 22px max(22px,env(safe-area-inset-bottom));max-height:100%;overflow-y:auto}
+.sheet h1{font-size:40px;line-height:1;font-weight:900;letter-spacing:-.03em;margin-bottom:12px}
+.sheet h2{font-size:26px;line-height:1.12;font-weight:900;color:#d30100;margin-bottom:8px}
+.sheet p{margin-bottom:12px}
+.big{display:block;width:100%;min-height:58px;margin-top:10px;border-radius:14px;background:var(--red);color:#fff;font-size:19px;font-weight:800;box-shadow:0 5px 0 var(--deep)}
+.big.second{background:var(--pale);color:var(--ink);box-shadow:none;font-size:17px}
+.big:disabled{opacity:.45;cursor:not-allowed}
+#gbox label{display:block;font-weight:800;margin-bottom:6px}
+#group,#gfind{width:100%;height:52px;padding:0 14px;font:600 17px Montserrat,Arial,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:12px;text-overflow:ellipsis}
+#group:focus-visible,#gfind:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+#gfind.set{background:var(--pale);border-color:var(--red)}
+#glist{max-height:176px;overflow-y:auto;margin-top:6px;border:2px solid #ddd;border-radius:12px}
+#glist button{display:block;width:100%;min-height:44px;padding:9px 14px;background:#fff;text-align:left;font-size:16px;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid #eee}
+#glist button:hover,#glist button:focus-visible{background:var(--pale);outline-offset:-4px}
+#glist p{margin:0;padding:12px 14px}
+#gmsg{margin:8px 0 0;font-size:15px;font-weight:700;color:#d30100}
+#total{font-size:76px;line-height:1;font-weight:900;letter-spacing:-.04em;color:var(--red)}
+#errs{margin:0 0 6px;padding:0;list-style:none}
+#errs li{padding:10px 14px;margin-bottom:8px;border-radius:12px;background:var(--pale);font-size:15px}
+#errs b{display:block;font-weight:800;font-size:16px}
+</style>
+<section class="sheet" id="start">
+<h1>Конвеєр п’ятирічок</h1>
+<p>Факти їдуть конвеєром. Натисни, до якої п’ятирічки належить факт чи він стався ще до них, поки ящик не впав у подрібнювач.</p>
+<p><b>15 ящиків, 3 життя.</b> Відповідаєш швидко й без помилок – балів більше.</p>
+<p id="best" hidden></p>
+<div id="gbox">
+<label for="group" id="glabel">Твоя група</label>
+<select id="group"></select>
+<input id="gfind" type="search" placeholder="Почни вводити назву" autocomplete="off" aria-labelledby="glabel" hidden>
+<div id="glist" hidden></div>
+<p id="gmsg" role="alert" hidden></p>
+</div>
+<button class="big" id="go">Запустити конвеєр</button>
+<button class="big second" id="calm">Без таймера, спокійно</button>
+</section>
+<section class="sheet" id="miss" hidden aria-live="assertive">
+<h2 id="mh"></h2>
+<p id="mf" style="font-weight:800;font-size:18px"></p>
+<p id="mn"></p>
+<button class="big" id="next">Далі</button>
+</section>
+<section class="sheet" id="end" hidden>
+<h2 id="rank"></h2>
+<div id="total"></div>
+<p id="stat" style="font-weight:700;margin-top:6px"></p>
+<p id="et" style="font-weight:800;margin-bottom:8px">Повтори це:</p>
+<ul id="errs"></ul>
+<button class="big" id="again">Ще одна зміна</button>
+<button class="big second" id="copy">Скопіювати результат для групи</button>
+</section>
+<style>
+/* планшет вертикально */
+@media (min-width:700px) and (orientation:portrait){
+#app{max-width:760px}
+header{padding:20px 28px}header img{width:168px;height:39px}#score{font-size:36px}#lives svg{width:34px;height:34px}
+#belt{width:480px;margin-left:-240px}#crate{width:430px;font-size:28px}
+#bins{padding:22px 28px 28px;gap:16px}#bins button{min-height:104px;font-size:26px}#bins button span{font-size:19px}
+.sheet{padding:40px 44px}.sheet h1{font-size:56px}.sheet h2{font-size:34px}.sheet p{font-size:20px}#mf{font-size:23px!important}.big{min-height:70px;font-size:23px}#errs li{font-size:18px}#errs b{font-size:19px}
+}
+/* ноутбук, планшет і телефон горизонтально */
+@media (min-width:560px) and (orientation:landscape){
+#app{max-width:1180px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+header{grid-column:1/-1}
+#stage{min-height:0}
+#bins{grid-template-columns:minmax(0,1fr);align-content:center;border-radius:26px;margin:0 16px 16px 8px;padding:20px}
+.sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(600px,calc(100% - 32px));max-height:calc(100% - 24px);border-radius:26px;padding:28px 30px;box-shadow:0 0 0 100vmax rgba(90,0,0,.45)}
+}
+@media (min-width:900px) and (min-height:600px) and (orientation:landscape){
+header{padding:20px 24px}header img{width:168px;height:39px}#score{font-size:36px}#lives svg{width:34px;height:34px}
+#belt{width:470px;margin-left:-235px}#crate{width:420px;font-size:26px}
+#bins{gap:20px;padding:28px}#bins button{min-height:112px;font-size:26px}#bins button span{font-size:18px}
+#bins button:hover{filter:brightness(1.12)}.big:hover{filter:brightness(1.08)}
+.sheet{padding:36px 40px}.sheet h1{font-size:48px}.sheet p{font-size:18px}
+}
+/* низький екран */
+@media (max-height:480px) and (orientation:landscape){
+header{padding:8px 16px}#factory{top:-58px}#belt{top:30px}#lane{inset:54px 0 0}
+#crate{font-size:18px;padding:12px 12px 13px}#crate::before{margin:-12px auto 8px}
+#bins{gap:10px;padding:12px;margin-bottom:10px}#bins button{min-height:56px;font-size:17px;padding:6px}#bins button span{font-size:14px;margin-top:1px}
+.sheet{padding:18px 24px}.sheet h1{font-size:30px;margin-bottom:8px}.sheet p{margin-bottom:8px;font-size:15px}.big{min-height:48px;margin-top:8px}#total{font-size:50px}
+}
+</style>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const NAMES={1:'перша п’ятирічка',2:'друга п’ятирічка',0:'період до п’ятирічок'};
+// [період, факт, пояснення]
+const FACTS=[
+[1,'Дніпрогес дав перший струм','Дніпрогес запустили 1932 р.'],
+[1,'Збудовано Харківський тракторний завод','ХТЗ – одна з головних новобудов першої п’ятирічки.'],
+[1,'Гасло «П’ятирічку – за чотири роки!»','Так вимагали пришвидшити виконання першого плану.'],
+[1,'Запроваджено паспортну систему','Внутрішні паспорти ввели в грудні 1932 р.'],
+[1,'Остаточно згорнуто НЕП','Наприкінці 1920-х років НЕП замінила форсована індустріалізація.'],
+[1,'Рік переходу до форсованої індустріалізації','Це 1929 р. Не плутай із 1925 р., коли XIV з’їзд лише взяв курс на індустріалізацію.'],
+[1,'Почалася насильницька колективізація','Це 1929 р. – дата з програми НМТ.'],
+[1,'Сталін оголосив рік «великого перелому»','Так він назвав 1929-й.'],
+[2,'Почався стаханівський рух','Він почався 1935 р.'],
+[2,'Шахтар видобув 102 т вугілля за норми 7 т','Це рекорд Олексія Стаханова, 31 серпня 1935 р.'],
+[2,'Збудовано «Запоріжсталь»','«Запоріжсталь» – підсумок другої п’ятирічки.'],
+[2,'Збудовано «Криворіжсталь»','«Криворіжсталь» – підсумок другої п’ятирічки.'],
+[2,'Ухвалено Конституцію УРСР','Це 1937 р. – дата з програми НМТ.'],
+[2,'Скасовано картки на хліб','Хліб знову продавали вільно з 1935 р.'],
+[0,'Продрозкладка','Це воєнний комунізм, 1919–1921 рр.'],
+[0,'Продподаток','Це НЕП, з 1921 р.'],
+[0,'В обіг увели червонець','Це грошова реформа часів НЕПу, з 1922 р.'],
+[0,'З’явилися непмани','Так називали приватних підприємців часів НЕПу.'],
+[0,'Утворено СРСР','Це грудень 1922 р.'],
+[0,'Проголошено політику коренізації','Це 1923 р., XII з’їзд партії.'],
+[0,'XIV з’їзд узяв курс на індустріалізацію','Курс узяли в грудні 1925 р., а перша п’ятирічка почалася 1928 р.']
+].map(f=>[f[0],f[1],f[2].replace(/ (рр?\.)/g,'\u00a0$1')]);
+const N=15;
+const gear='<path d="M10 1h4l.6 3 2.2.9L19.400 3.200l2.400 2.400-1.700 2.600.9 2.200 3 .6v4l-3 .6-.9 2.200 1.700 2.600-2.400 2.400-2.600-1.700-2.200.9-.6 2h-4l-.6-2-2.200-.9-2.600 1.700-2.400-2.400 1.700-2.600-.9-2.200-3-.6v-4l3-.6.9-2.200L2.200 5.600l2.400-2.400 2.600 1.700L9.400 4z"/><circle cx="12" cy="12.500" r="3.500" fill="#F20100"/>';
+let deck=[],i=0,score=0,lives=3,combo=0,top=0,right=0,errs=[],timed=true,play=false,t=0,last=0,cur=null,timer=0;
+const shuffle=a=>{for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+const store=v=>{try{if(v!==undefined)localStorage.setItem('konveier-best',v);return +localStorage.getItem('konveier-best')||0}catch{return 0}};
+function hud(){
+  $('score').textContent=score;
+  $('lives').innerHTML=[0,1,2].map(k=>`<svg viewBox="0 0 24 25" class="${k<lives?'':'off'}">${gear}</svg>`).join('');
+  $('lives').setAttribute('aria-label','Життя: '+lives);
+}
+function place(){
+  const h=$('lane').clientHeight,c=$('crate').offsetHeight,from=-c*.6,to=h-c*.35;
+  const y=timed?from+(to-from)*t:Math.max(12,(h-c)/2);
+  $('crate').style.transform=`translate(-50%,${y}px)`;
+}
+// ---------- Група, код пристрою, надсилання у форму ----------
+const GROUPS=$('groups').textContent.split(/\r?\n/).filter(g=>g.trim()); // назви лишаються без змін
+let group='',reported=true;
+const device=(()=>{
+  const make=()=>'dev-'+Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>b.toString(16).padStart(2,'0')).join('');
+  try{let d=localStorage.getItem('trainer-device');if(!d){d=make();localStorage.setItem('trainer-device',d)}return d}catch{return make()}
+})();
+const FORM=(()=>{
+  try{
+    const u=new URL(PREFILLED.trim()),f={};
+    for(const [k,v] of u.searchParams)if(k.startsWith('entry.'))f[v.trim().toUpperCase()]=k;
+    if(['ГРУПА','КОД','ПРОЙШОВ','РЕЗУЛЬТАТ'].every(x=>f[x]))return{url:u.origin+u.pathname.replace(/\/[^/]*$/,'/formResponse'),f};
+  }catch{}
+  console.warn('Форму не підключено: перевір PREFILLED у налаштуваннях.');return null;
+})();
+function send(done,result){
+  if(!FORM)return;
+  try{
+    const b=new URLSearchParams();
+    b.set(FORM.f['ГРУПА'],group);b.set(FORM.f['КОД'],device);b.set(FORM.f['ПРОЙШОВ'],done);
+    b.set(FORM.f['РЕЗУЛЬТАТ'],result===undefined?'':String(Math.round(result)));
+    fetch(FORM.url,{method:'POST',mode:'no-cors',credentials:'omit',keepalive:true,body:b}).catch(()=>{});
+  }catch{}
+}
+function setGroup(g){group=g;$('go').disabled=$('calm').disabled=!g}
+function initGroups(){
+  setGroup('');
+  if(!GROUPS.length){$('group').hidden=true;$('gmsg').hidden=false;$('gmsg').textContent='Список груп ще не додано.';return}
+  if(GROUPS.length<=20){
+    $('group').add(new Option('Обери групу',''));
+    GROUPS.forEach((g,n)=>$('group').add(new Option(g,n)));
+    $('group').addEventListener('change',e=>setGroup(e.target.value===''?'':GROUPS[+e.target.value]));
+    return;
+  }
+  const f=$('gfind'),l=$('glist');
+  $('group').hidden=true;$('glabel').htmlFor='gfind';f.hidden=l.hidden=false;
+  const norm=x=>x.toLowerCase().replace(/[’ʼ`]/g,"'").replace(/\s+/g,' ').trim();
+  const draw=()=>{
+    const q=norm(f.value),hit=GROUPS.filter(g=>norm(g).includes(q));
+    l.replaceChildren(...hit.map(g=>{
+      const b=document.createElement('button');b.type='button';b.textContent=g;
+      b.addEventListener('click',()=>{setGroup(g);f.value=g;f.className='set';l.hidden=true});return b;
+    }));
+    if(!hit.length){const p=document.createElement('p');p.textContent='Такої групи немає';l.append(p)}
+    l.hidden=false;
+  };
+  f.addEventListener('input',()=>{setGroup('');f.className='';draw()});
+  f.addEventListener('focus',()=>{if(group){f.value='';setGroup('');f.className='';draw()}});
+  draw();
+}
+function begin(calm){
+  if(!group)return;
+  reported=false;send('ні');
+  timed=!calm;score=0;lives=3;combo=0;top=0;right=0;errs=[];i=-1;
+  deck=shuffle([0,1,2].flatMap(k=>shuffle(FACTS.filter(f=>f[0]===k)).slice(0,N/3)));
+  ['start','end','miss'].forEach(x=>$(x).hidden=true);
+  hud();deal();
+}
+function deal(){
+  i++;$('pop').textContent='';
+  if(i>=deck.length||lives<=0)return finish();
+  cur=deck[i];t=0;last=0;
+  const c=$('crate');c.className='';c.textContent=cur[1];c.hidden=false;
+  place();play=true;$('belt').className=timed?'go':'';
+  requestAnimationFrame(tick);
+}
+function tick(now){
+  if(!play)return;
+  if(last&&timed)t+=Math.min(now-last,60)/(9500-i*250); // від 9,5 до ~5,7 с на ящик
+  last=now;
+  if(t>=1)return wrong(null);
+  place();
+  if(timed)requestAnimationFrame(tick);
+}
+function answer(k){
+  if(!play)return;
+  if(k!==cur[0])return wrong(k);
+  play=false;combo++;right++;top=Math.max(top,combo);
+  const mult=Math.min(1+Math.floor(combo/4),4);
+  const add=(100+(timed?Math.round((1-t)*100):0))*mult;
+  score+=add;hud();
+  $('crate').className='ok';$('belt').className='';
+  $('pop').innerHTML=`+${add}`+(mult>1?`<small>комбо ×${mult}</small>`:'');
+  timer=setTimeout(deal,750);
+}
+function wrong(k){
+  play=false;combo=0;lives--;errs.push(cur);hud();
+  $('belt').className='';
+  $('mh').textContent=(k===null?'Не встигли! ':'Ні. ')+'Це '+NAMES[cur[0]];
+  $('mf').textContent=cur[1];$('mn').textContent=cur[2];
+  $('next').textContent=lives>0?'Далі':'До результату';
+  $('miss').hidden=false;$('next').focus({preventScroll:true});
+}
+function finish(){
+  if(!reported){reported=true;if(i>=deck.length||COUNT_LOST)send('так',score)}
+  play=false;$('crate').hidden=true;$('belt').className='';
+  const old=store(),rec=timed&&score>old;if(rec)store(score);
+  $('rank').textContent=lives<=0?'Конвеєр зупинився':right===deck.length?'Ідеальна зміна!':right>=12?'Майже без браку':'Зміну закрито';
+  $('total').textContent=score;
+  $('stat').textContent=`Правильно ${right} з ${deck.length} · найдовше комбо ${top}`+(rec&&old?' · новий рекорд!':'');
+  $('et').hidden=!errs.length;
+  $('errs').innerHTML=errs.map(e=>`<li><b>${e[1]} – ${NAMES[e[0]]}</b>${e[2]}</li>`).join('');
+  $('copy').textContent='Скопіювати результат для групи';
+  $('end').hidden=false;$('end').scrollTop=0;
+}
+document.querySelectorAll('#bins button').forEach(b=>b.addEventListener('click',()=>answer(+b.dataset.k)));
+$('go').addEventListener('click',()=>begin(false));
+$('calm').addEventListener('click',()=>begin(true));
+$('again').addEventListener('click',()=>begin(!timed));
+$('next').addEventListener('click',()=>{$('miss').hidden=true;deal()});
+$('copy').addEventListener('click',async()=>{
+  const s=`Конвеєр п’ятирічок: ${score} балів, правильно ${right} з ${deck.length}${timed?'':' (без таймера)'}. Хто більше?`;
+  try{await navigator.clipboard.writeText(s);$('copy').textContent='Скопійовано – встав у чат'}
+  catch{$('copy').textContent=s}
+});
+addEventListener('keydown',e=>{const k={0:0,1:1,2:2}[e.key];if(k!==undefined)answer(k)});
+addEventListener('resize',()=>{if(play)place()});
+document.addEventListener('visibilitychange',()=>{last=0});
+hud();initGroups();
+const b=store();if(b){$('best').hidden=false;$('best').textContent='Твій рекорд: '+b}
+}
+</script>
+</body>
+</html>
